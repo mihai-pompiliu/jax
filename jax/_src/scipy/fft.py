@@ -180,13 +180,14 @@ def dctn(x: Array, type: int = 2,
      [  8.84   9.65  -3.54]
      [ 11.25  -1.54  -0.88]]
 
-    When ``s=[2]``, dimension of the transform along ``axis 0`` will be ``2``
-    and dimension along ``axis 1`` will be same as that of input.
+    When ``s=[2]``, dimension of the transform along ``axis 1`` will be ``2``
+    and dimension along ``axis 0`` will be same as that of input.
 
     >>> with jnp.printoptions(precision=2, suppress=True):
     ...   print(jax.scipy.fft.dctn(x, s=[2]))
-    [[ 9.36 10.22 -8.53]
-     [11.57  2.85 -2.06]]
+    [[ 7.3  -0.57]
+     [ 0.19 -0.36]
+     [-0.   -1.4 ]]
 
     When ``s=[2]`` and ``axes=[1]``, dimension of the transform along ``axis 1`` will
     be ``2`` and dimension along ``axis 0`` will  be same as that of input.
@@ -205,7 +206,7 @@ def dctn(x: Array, type: int = 2,
     [[  9.36  11.23   2.12 -10.97]
      [ 11.57   5.86  -1.37  -1.58]]
   """
-  x = ensure_arraylike("idctn", x)
+  x = ensure_arraylike("dctn", x)
 
   if type != 2:
     raise NotImplementedError('Only DCT type 2 is implemented.')
@@ -219,7 +220,14 @@ def dctn(x: Array, type: int = 2,
       assert not isinstance(s, Sequence)
       s = [operator.index(s)]
 
+  if axes is None and s is not None:
+    if len(s) > x.ndim:
+      raise ValueError("s has more dimensions than x")
+    axes = tuple(range(x.ndim - len(s), x.ndim))
   axes = canonicalize_axis_tuple(axes, x.ndim)
+
+  if s is not None and len(s) != len(axes):
+    raise ValueError("len(s) must match len(axes)")
 
   if len(axes) == 1:
     return dct(x, n=s[0] if s is not None else None, axis=axes[0], norm=norm)
@@ -371,13 +379,14 @@ def idctn(x: Array, type: int = 2,
      [ 0.07  0.17 -0.03]
      [ 0.19 -0.07 -0.02]]
 
-    When ``s=[2]``, dimension of the transform along ``axis 0`` will be ``2``
-    and dimension along ``axis 1`` will be the same as that of input.
+    When ``s=[2]``, dimension of the transform along ``axis 1`` will be ``2``
+    and dimension along ``axis 0`` will be the same as that of input.
 
     >>> with jnp.printoptions(precision=2, suppress=True):
     ...  print(jax.scipy.fft.idctn(x, s=[2]))
-    [[ 0.15  0.21 -0.18]
-     [ 0.24 -0.01 -0.02]]
+    [[ 1.12 -0.31]
+     [ 0.04 -0.08]
+     [ 0.05 -0.3 ]]
 
     When ``s=[2]`` and ``axes=[1]``, dimension of the transform along ``axis 1`` will
     be ``2`` and dimension along ``axis 0`` will  be same as that of input.
@@ -417,7 +426,14 @@ def idctn(x: Array, type: int = 2,
       assert not isinstance(s, Sequence)
       s = [operator.index(s)]
 
+  if axes is None and s is not None:
+    if len(s) > x.ndim:
+      raise ValueError("s has more dimensions than x")
+    axes = tuple(range(x.ndim - len(s), x.ndim))
   axes = canonicalize_axis_tuple(axes, x.ndim)
+
+  if s is not None and len(s) != len(axes):
+    raise ValueError("len(s) must match len(axes)")
 
   if len(axes) == 1:
     return idct(x, n=s[0] if s is not None else None, axis=axes[0], norm=norm)
