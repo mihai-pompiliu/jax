@@ -1007,17 +1007,13 @@ def shard_map_error_check(
   # Update shard_map params to account for extra error values.
   # Use fully sharded partitioning for out errors.
   new_out_specs = (*([P(mesh.axis_names)] * num_out_error_vals), *out_specs)
-  subfun = lu.hashable_partial(
-      lu.wrap_init(core.eval_jaxpr, debug_info=checked_jaxpr.jaxpr.debug_info),
-      checked_jaxpr.jaxpr, checked_jaxpr.consts
-  )
   new_params = dict(
       jaxpr=checked_jaxpr.jaxpr,
       in_specs=new_in_specs,
       out_specs=new_out_specs,
       **kwargs,
   )
-  _, new_params = jshmap.shard_map_p.get_bind_params(new_params)
+  (subfun,), new_params = jshmap.shard_map_p.get_bind_params(new_params)
 
   err_and_out = jshmap.shard_map_p.bind(subfun, *new_vals_in, **new_params)
   return tree_unflatten(out_tree, err_and_out)
