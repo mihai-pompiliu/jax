@@ -2973,8 +2973,7 @@ class PallasCallTest(PallasTest, jtu.CudaArchSpecificTest):
 class PallasCallWarpPrimitiveSemanticsTest(PallasTest):
   def setUp(self):
     super().setUp()
-    if self.LOWERING_SEMANTICS != plgpu.LoweringSemantics.Lane:
-      self.skipTest("Test only works on Lane semantics")
+    self.skip_if_wg_semantics()
 
   def test_axis_index(self):
     warp_mesh = plgpu.WarpMesh(axis_name="warp")
@@ -3257,10 +3256,6 @@ class PallasCallWGTest(
         mgpu_primitives.multimem_store_p,
         mgpu_primitives.multimem_load_reduce_p,
         pallas_core.core_map_p,
-        pallas_primitives.semaphore_signal_p,
-        pallas_primitives.semaphore_wait_p,
-        pallas_primitives.semaphore_read_p,
-        pallas_primitives.delay_p,
     }
 
     self.assertSetEqual(actual_missing_primitives, expected_missing_primitives)
@@ -6681,6 +6676,12 @@ class ExamplesTest(PallasTest):
     np.testing.assert_allclose(kernel(x, x), x + x)
 
 
+class ExamplesWGTest(
+    ExamplesTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
+):
+  ...
+
+
 class SemaphoreTest(PallasTest):
 
   def test_lowering(self):
@@ -6886,8 +6887,8 @@ class SemaphoreTest(PallasTest):
     np.testing.assert_array_equal(result, jnp.ones((128,), jnp.float32))
 
 
-class ExamplesWGTest(
-    ExamplesTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
+class SemaphoreWGTest(
+    SemaphoreTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
 ):
   ...
 
