@@ -2973,8 +2973,7 @@ class PallasCallTest(PallasTest, jtu.CudaArchSpecificTest):
 class PallasCallWarpPrimitiveSemanticsTest(PallasTest):
   def setUp(self):
     super().setUp()
-    if self.LOWERING_SEMANTICS != plgpu.LoweringSemantics.Lane:
-      self.skipTest("Test only works on Lane semantics")
+    self.skip_if_wg_semantics()
 
   def test_axis_index(self):
     warp_mesh = plgpu.WarpMesh(axis_name="warp")
@@ -3257,10 +3256,6 @@ class PallasCallWGTest(
         mgpu_primitives.multimem_store_p,
         mgpu_primitives.multimem_load_reduce_p,
         pallas_core.core_map_p,
-        pallas_primitives.semaphore_signal_p,
-        pallas_primitives.semaphore_wait_p,
-        pallas_primitives.semaphore_read_p,
-        pallas_primitives.delay_p,
     }
 
     self.assertSetEqual(actual_missing_primitives, expected_missing_primitives)
@@ -6681,6 +6676,12 @@ class ExamplesTest(PallasTest):
     np.testing.assert_allclose(kernel(x, x), x + x)
 
 
+class ExamplesWGTest(
+    ExamplesTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
+):
+  ...
+
+
 class SemaphoreTest(PallasTest):
 
   def test_lowering(self):
@@ -6886,8 +6887,8 @@ class SemaphoreTest(PallasTest):
     np.testing.assert_array_equal(result, jnp.ones((128,), jnp.float32))
 
 
-class ExamplesWGTest(
-    ExamplesTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
+class SemaphoreWGTest(
+    SemaphoreTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
 ):
   ...
 
@@ -7050,6 +7051,7 @@ class HelpersTest(PallasTest):
   def test_dynamic_work_scheduling(self, grid, cluster):
     if not jtu.is_cuda_compute_capability_at_least("10.0"):
       self.skipTest("Only works on a GPU with capability >= sm100a")
+    self.skip_if_wg_semantics()
     grid_names = tuple(str(i) for i in range(len(grid)))
     cluster_names = tuple("c"+str(i) for i in range(len(cluster)))
     def body(out_gmem, _):
@@ -7091,6 +7093,7 @@ class HelpersTest(PallasTest):
   def test_dynamic_work_scheduling_with_carry(self):
     if not jtu.is_cuda_compute_capability_at_least("10.0"):
       self.skipTest("Only works on a GPU with capability >= sm100a")
+    self.skip_if_wg_semantics()
     # In this test we make SM 0 run a the dynamic scheduling loop while all
     # other SMs spin. This means SM 0 should steal all of the work and we
     # keep track of the number of stolen blocks in the carry.
@@ -7132,6 +7135,12 @@ class HelpersTest(PallasTest):
     self.assertEqual(result[0], blocks_to_steal + 1)
 
 
+class HelpersWGTest(
+    HelpersTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
+):
+  ...
+
+
 class DistributedTest(PallasTest):
   def test_lowering_with_explicit_sharding(self):
     mesh = jax.make_mesh(
@@ -7167,6 +7176,12 @@ class DistributedTest(PallasTest):
           return shmap(x)
       result = sharded_relu(x)
     np.testing.assert_array_equal(result, jnp.maximum(x, 0))
+
+
+class DistributedWGTest(
+    DistributedTest, lowering_semantics=plgpu.LoweringSemantics.Warpgroup
+):
+  ...
 
 
 if __name__ == "__main__":
