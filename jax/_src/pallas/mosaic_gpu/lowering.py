@@ -3997,6 +3997,7 @@ def merge_indexers(
 
 
 @register_lowering_rule(primitives.semaphore_read_p, mgpu.LoweringSemantics.Lane)
+@register_lowering_rule(primitives.semaphore_read_p, mgpu.LoweringSemantics.Warpgroup)
 def _semaphore_read_lowering_rule(ctx: LoweringRuleContext, *args, args_tree):
   sem, transforms = tree_util.tree_unflatten(args_tree, args)
   sem_aval, transform_avals = tree_util.tree_unflatten(args_tree, ctx.avals_in)
@@ -4013,10 +4014,13 @@ def _semaphore_read_lowering_rule(ctx: LoweringRuleContext, *args, args_tree):
       "=r,l",
       has_side_effects=True,
   )
-  return _ensure_fa(result, jnp.int32)
+  if ctx.module_ctx.lowering_semantics == mgpu.LoweringSemantics.Lane:
+    return _ensure_fa(result, jnp.int32)
+  return result
 
 
 @register_lowering_rule(primitives.semaphore_signal_p, mgpu.LoweringSemantics.Lane)
+@register_lowering_rule(primitives.semaphore_signal_p, mgpu.LoweringSemantics.Warpgroup)
 def _semaphore_signal_lowering_rule(
     ctx: LoweringRuleContext,
     *args,
@@ -4069,6 +4073,7 @@ def _semaphore_signal_lowering_rule(
 
 
 @register_lowering_rule(primitives.semaphore_wait_p, mgpu.LoweringSemantics.Lane)
+@register_lowering_rule(primitives.semaphore_wait_p, mgpu.LoweringSemantics.Warpgroup)
 def _semaphore_wait_lowering_rule(ctx: LoweringRuleContext, *args, args_tree):
   sem, transforms, value, decrement = tree_util.tree_unflatten(args_tree, args)
   sem_aval, transform_avals, *_ = tree_util.tree_unflatten(
@@ -4154,6 +4159,7 @@ def _iota_lowering_wg(
 
 
 @register_lowering_rule(primitives.delay_p, mgpu.LoweringSemantics.Lane)
+@register_lowering_rule(primitives.delay_p, mgpu.LoweringSemantics.Warpgroup)
 def _delay_lowering(ctx: LoweringRuleContext, nanos):
   del ctx  # Unused.
   if not isinstance(nanos, ir.Value):
